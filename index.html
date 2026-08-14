@@ -148,7 +148,7 @@
         <!-- DASHBOARD TAB -->
         <div id="tab-dashboard" class="tab-content active max-w-5xl mx-auto">
             <header class="mb-8">
-                <h2 class="font-heading text-3xl font-bold text-cozy-matcha-dark mb-2">你好! 🍵</h2>
+                <h2 class="font-heading text-3xl font-bold text-cozy-matcha-dark mb-2">Chào mừng trở lại! 🍵</h2>
                 <p class="text-cozy-text/80">Cùng xem hôm nay chúng ta đã đạt được những gì nhé.</p>
             </header>
 
@@ -238,11 +238,21 @@
                     </div>
                     <div class="md:col-span-1">
                         <label class="block text-sm font-semibold mb-1 text-cozy-text">Từ giờ</label>
-                        <input type="time" id="sch-start" required class="w-full bg-cozy-bg/50 border border-cozy-wood/30 rounded-xl px-4 py-2 focus:outline-none focus:border-cozy-matcha focus:ring-1 focus:ring-cozy-matcha transition">
+                        <div class="flex gap-1">
+                            <select id="sch-start-hour" class="w-1/2 bg-cozy-bg/50 border border-cozy-wood/30 rounded-xl px-2 py-2 text-sm focus:outline-none focus:border-cozy-matcha focus:ring-1 focus:ring-cozy-matcha font-body text-cozy-text cursor-pointer">
+                            </select>
+                            <select id="sch-start-min" class="w-1/2 bg-cozy-bg/50 border border-cozy-wood/30 rounded-xl px-2 py-2 text-sm focus:outline-none focus:border-cozy-matcha focus:ring-1 focus:ring-cozy-matcha font-body text-cozy-text cursor-pointer">
+                            </select>
+                        </div>
                     </div>
                     <div class="md:col-span-1">
                         <label class="block text-sm font-semibold mb-1 text-cozy-text">Đến giờ</label>
-                        <input type="time" id="sch-end" required class="w-full bg-cozy-bg/50 border border-cozy-wood/30 rounded-xl px-4 py-2 focus:outline-none focus:border-cozy-matcha focus:ring-1 focus:ring-cozy-matcha transition">
+                        <div class="flex gap-1">
+                            <select id="sch-end-hour" class="w-1/2 bg-cozy-bg/50 border border-cozy-wood/30 rounded-xl px-2 py-2 text-sm focus:outline-none focus:border-cozy-matcha focus:ring-1 focus:ring-cozy-matcha font-body text-cozy-text cursor-pointer">
+                            </select>
+                            <select id="sch-end-min" class="w-1/2 bg-cozy-bg/50 border border-cozy-wood/30 rounded-xl px-2 py-2 text-sm focus:outline-none focus:border-cozy-matcha focus:ring-1 focus:ring-cozy-matcha font-body text-cozy-text cursor-pointer">
+                            </select>
+                        </div>
                     </div>
                     <div class="md:col-span-1">
                         <label class="block text-sm font-semibold mb-1 text-cozy-text">Nội dung học</label>
@@ -431,6 +441,14 @@
             return `${parts[2]}/${parts[1]}/${parts[0]}`;
         }
 
+        // Định dạng giờ hiển thị kiểu "1h", "13h" hoặc "14h30"
+        function formatTimeDisplay(timeStr) {
+            if (!timeStr) return '';
+            const [h, m] = timeStr.split(':');
+            const hour = parseInt(h, 10);
+            return m === '00' ? `${hour}h` : `${hour}h${m}`;
+        }
+
         // --- UI NAVIGATION ---
         function switchTab(tabId) {
             // Hide all tabs
@@ -537,11 +555,11 @@
                 upcomingContainer.innerHTML = todayClasses.map(sch => `
                     <div class="flex items-center gap-4 p-3 rounded-xl bg-gray-50 border border-gray-100">
                         <div class="bg-white px-3 py-1 rounded-lg shadow-sm border border-gray-100 text-sm font-bold text-cozy-matcha-dark text-center min-w-[80px]">
-                            ${sch.start}
+                            ${formatTimeDisplay(sch.start)}
                         </div>
                         <div class="flex-1">
                             <p class="font-semibold text-cozy-text">${sch.content}</p>
-                            <p class="text-xs text-gray-500">${sch.end}</p>
+                            <p class="text-xs text-gray-500">${formatTimeDisplay(sch.end)}</p>
                         </div>
                     </div>
                 `).join('');
@@ -608,8 +626,8 @@
                     <div class="flex-1 flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div class="flex items-center gap-4">
                             <div class="text-center w-20">
-                                <p class="font-bold text-lg text-gray-800">${sch.start}</p>
-                                <p class="text-xs text-gray-500">đến ${sch.end}</p>
+                                <p class="font-bold text-lg text-gray-800">${formatTimeDisplay(sch.start)}</p>
+                                <p class="text-xs text-gray-500">đến ${formatTimeDisplay(sch.end)}</p>
                             </div>
                             <div>
                                 <h4 class="font-heading font-bold text-xl text-gray-800">${sch.content}</h4>
@@ -669,8 +687,15 @@
         document.getElementById('form-schedule').addEventListener('submit', function(e) {
             e.preventDefault();
             const date = document.getElementById('sch-date').value;
-            const start = document.getElementById('sch-start').value;
-            const end = document.getElementById('sch-end').value;
+            
+            // Lấy giờ và phút 24h
+            const startH = document.getElementById('sch-start-hour').value;
+            const startM = document.getElementById('sch-start-min').value;
+            const endH = document.getElementById('sch-end-hour').value;
+            const endM = document.getElementById('sch-end-min').value;
+
+            const start = `${startH}:${startM}`;
+            const end = `${endH}:${endM}`;
             const content = document.getElementById('sch-content').value;
 
             if (start >= end) {
@@ -686,13 +711,40 @@
             document.getElementById('sch-filter-date').value = date;
             renderSchedule();
 
-            // Clear inputs except date
-            document.getElementById('sch-start').value = '';
-            document.getElementById('sch-end').value = '';
+            // Clear input content
             document.getElementById('sch-content').value = '';
             
             showMessage("Thành công!", "Đã thêm giờ học vào thời khóa biểu.", "success");
         });
+
+        // Tạo danh sách chọn giờ 24h không bị phụ thuộc vào định dạng hệ thống (tránh hiện SA / CH)
+        function populateTimeSelects() {
+            const hours = Array.from({length: 24}, (_, i) => String(i).padStart(2, '0'));
+            const minutes = Array.from({length: 12}, (_, i) => String(i * 5).padStart(2, '0'));
+
+            const hourSelects = ['sch-start-hour', 'sch-end-hour'];
+            const minSelects = ['sch-start-min', 'sch-end-min'];
+
+            hourSelects.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.innerHTML = hours.map(h => `<option value="${h}">${parseInt(h, 10)}h</option>`).join('');
+                }
+            });
+
+            minSelects.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.innerHTML = minutes.map(m => `<option value="${m}">${m} phút</option>`).join('');
+                }
+            });
+
+            // Giờ mặc định ban đầu (08h00 -> 09h00)
+            if (document.getElementById('sch-start-hour')) document.getElementById('sch-start-hour').value = '08';
+            if (document.getElementById('sch-start-min')) document.getElementById('sch-start-min').value = '00';
+            if (document.getElementById('sch-end-hour')) document.getElementById('sch-end-hour').value = '09';
+            if (document.getElementById('sch-end-min')) document.getElementById('sch-end-min').value = '00';
+        }
 
         function deleteSchedule(id) {
             appData.schedules = appData.schedules.filter(s => s.id !== id);
@@ -795,6 +847,7 @@
 
         // Initialize App
         window.onload = () => {
+            populateTimeSelects();
             loadData();
             // Automatically update dashboard stats periodically in case time crosses
             setInterval(renderDashboard, 60000); // every minute
