@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Góc Học Tập Nhỏ | Cozy Study Planner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'cozy-bg': '#FAF6F0',      /* Màu giấy gạo */
+                        'cozy-matcha': '#A3B18A',  /* Xanh matcha */
+                        'cozy-matcha-dark': '#588157',
+                        'cozy-sakura': '#FFB7B2',  /* Hồng sakura */
+                        'cozy-wood': '#D4A373',    /* Gỗ sáng */
+                        'cozy-text': '#4A4036',    /* Nâu sẫm cho chữ */
+                        'cozy-card': '#FFFFFF',
+                    },
+                    fontFamily: {
+                        'heading': ['Nunito', 'sans-serif'],
+                        'body': ['Quicksand', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #FAF6F0;
+            color: #4A4036;
+            /* Subtle dot pattern background */
+            background-image: radial-gradient(#D4A373 0.5px, transparent 0.5px);
+            background-size: 20px 20px;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Nunito', sans-serif;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #D4A373; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #A3B18A; }
+
+        /* Washi tape effect */
+        .washi-tape {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-2deg);
+            width: 80px;
+            height: 25px;
+            background-color: rgba(255, 183, 178, 0.7); /* Sakura semi-transparent */
+            z-index: 10;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .washi-tape.matcha { background-color: rgba(163, 177, 138, 0.7); transform: translateX(-50%) rotate(2deg); }
+
+        /* Custom Checkbox */
+        .cute-checkbox input { display: none; }
+        .cute-checkbox .checkmark {
+            width: 24px;
+            height: 24px;
+            background-color: #FAF6F0;
+            border: 2px solid #A3B18A;
+            border-radius: 50%;
+            display: inline-block;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .cute-checkbox input:checked + .checkmark { background-color: #A3B18A; }
+        .cute-checkbox input:checked + .checkmark::after {
+            content: '\f00c';
+            font-family: 'FontAwesome';
+            color: white;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 12px;
+        }
+
+        .tab-content { display: none; animation: fadeIn 0.4s ease-out; }
+        .tab-content.active { display: block; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col md:flex-row overflow-hidden">
+
+    <!-- Sidebar -->
+    <nav class="w-full md:w-64 bg-cozy-card/90 backdrop-blur-md border-r border-cozy-wood/20 shadow-lg z-20 flex flex-col justify-between h-auto md:h-full">
+        <div class="p-6">
+            <div class="flex items-center gap-3 mb-10 justify-center md:justify-start">
+                <div class="w-10 h-10 rounded-full bg-cozy-sakura flex items-center justify-center text-white shadow-sm">
+                    <i class="fa-solid fa-leaf"></i>
+                </div>
+                <h1 class="font-heading font-bold text-xl text-cozy-matcha-dark tracking-wide">Góc Học Tập</h1>
+            </div>
+
+            <ul class="space-y-2 flex flex-row md:flex-col justify-around md:justify-start">
+                <li>
+                    <button onclick="switchTab('dashboard')" id="btn-dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-cozy-matcha text-white transition-all duration-300 font-semibold shadow-md">
+                        <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                        <span class="hidden md:inline">Tổng Quan</span>
+                    </button>
+                </li>
+                <li>
+                    <button onclick="switchTab('schedule')" id="btn-schedule" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-cozy-text hover:bg-cozy-matcha/10 transition-all duration-300 font-semibold">
+                        <i class="fa-solid fa-calendar-alt w-5 text-center text-cozy-wood"></i>
+                        <span class="hidden md:inline">Thời Khóa Biểu</span>
+                    </button>
+                </li>
+                <li>
+                    <button onclick="switchTab('tasks')" id="btn-tasks" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-cozy-text hover:bg-cozy-matcha/10 transition-all duration-300 font-semibold">
+                        <i class="fa-solid fa-book-open w-5 text-center text-cozy-sakura"></i>
+                        <span class="hidden md:inline">Bài Tập & Ghi Chú</span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+        
+        <div class="p-6 hidden md:block text-center">
+            <img src="https://api.dicebear.com/7.x/shapes/svg?seed=cozy&backgroundColor=transparent" alt="Cute decoration" class="w-24 h-24 mx-auto mb-2 opacity-80 hover:opacity-100 transition-opacity cursor-pointer">
+            <p class="text-xs text-cozy-text/60">Cố gắng lên nhé! 🌸</p>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto p-4 md:p-8 relative">
+        
+        <!-- DASHBOARD TAB -->
+        <div id="tab-dashboard" class="tab-content active max-w-5xl mx-auto">
+            <header class="mb-8">
+                <h2 class="font-heading text-3xl font-bold text-cozy-matcha-dark mb-2">Chào mừng trở lại! 🍵</h2>
+                <p class="text-cozy-text/80">Cùng xem hôm nay chúng ta đã đạt được những gì nhé.</p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <!-- Stat Card 1 -->
+                <div class="glass-card rounded-3xl p-6 shadow-sm relative mt-4">
+                    <div class="washi-tape"></div>
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-heading font-semibold text-lg">Giờ học hôm nay</h3>
+                        <div class="w-10 h-10 rounded-full bg-cozy-wood/20 flex items-center justify-center text-cozy-wood"><i class="fa-solid fa-clock"></i></div>
+                    </div>
+                    <p class="text-4xl font-bold text-cozy-text" id="stat-hours-today">0 <span class="text-lg font-normal text-cozy-text/60">giờ</span></p>
+                </div>
+                <!-- Stat Card 2 -->
+                <div class="glass-card rounded-3xl p-6 shadow-sm relative mt-4">
+                    <div class="washi-tape matcha"></div>
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-heading font-semibold text-lg">Giờ học tuần này</h3>
+                        <div class="w-10 h-10 rounded-full bg-cozy-matcha/20 flex items-center justify-center text-cozy-matcha"><i class="fa-solid fa-calendar-week"></i></div>
+                    </div>
+                    <p class="text-4xl font-bold text-cozy-text" id="stat-hours-week">0 <span class="text-lg font-normal text-cozy-text/60">giờ</span></p>
+                </div>
+                <!-- Stat Card 3 -->
+                <div class="glass-card rounded-3xl p-6 shadow-sm relative mt-4">
+                    <div class="washi-tape"></div>
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-heading font-semibold text-lg">Bài tập hoàn thành</h3>
+                        <div class="w-10 h-10 rounded-full bg-cozy-sakura/20 flex items-center justify-center text-cozy-sakura"><i class="fa-solid fa-check-double"></i></div>
+                    </div>
+                    <div class="flex items-end gap-2">
+                        <p class="text-4xl font-bold text-cozy-text" id="stat-tasks-done">0</p>
+                        <p class="text-lg text-cozy-text/60 mb-1">/ <span id="stat-tasks-total">0</span></p>
+                    </div>
+                    <!-- Progress bar -->
+                    <div class="w-full bg-gray-200 rounded-full h-2.5 mt-4">
+                        <div id="stat-tasks-progress" class="bg-cozy-sakura h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Bottom Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-cozy-wood/10">
+                    <h3 class="font-heading text-xl font-bold text-cozy-matcha-dark mb-4"><i class="fa-solid fa-fire mr-2 text-orange-400"></i>Học phần sắp tới</h3>
+                    <div id="dash-upcoming-classes" class="space-y-3">
+                        <!-- Populated by JS -->
+                        <p class="text-center text-gray-400 italic py-4">Chưa có lịch học sắp tới.</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-cozy-wood/10">
+                    <h3 class="font-heading text-xl font-bold text-cozy-matcha-dark mb-4"><i class="fa-solid fa-thumbtack mr-2 text-red-400"></i>Bài tập cần làm</h3>
+                    <div id="dash-pending-tasks" class="space-y-3">
+                        <!-- Populated by JS -->
+                        <p class="text-center text-gray-400 italic py-4">Tuyệt vời! Không còn bài tập nào trễ hạn.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCHEDULE TAB -->
+        <div id="tab-schedule" class="tab-content max-w-5xl mx-auto">
+            <header class="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h2 class="font-heading text-3xl font-bold text-cozy-matcha-dark">Thời Khóa Biểu 📅</h2>
+                    <p class="text-cozy-text/80">Lên kế hoạch cho từng giờ học hiệu quả.</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="document.getElementById('import-file').click()" class="px-4 py-2 bg-white border border-cozy-wood/30 rounded-xl hover:bg-gray-50 transition text-sm font-semibold text-cozy-text shadow-sm flex items-center gap-2">
+                        <i class="fa-solid fa-file-import"></i> Nhập dữ liệu
+                    </button>
+                    <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)">
+                    
+                    <button onclick="exportData()" class="px-4 py-2 bg-white border border-cozy-wood/30 rounded-xl hover:bg-gray-50 transition text-sm font-semibold text-cozy-text shadow-sm flex items-center gap-2">
+                        <i class="fa-solid fa-file-export"></i> Xuất dữ liệu
+                    </button>
+                </div>
+            </header>
+
+            <!-- Add Schedule Form -->
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-cozy-wood/10 mb-8 relative">
+                <div class="washi-tape matcha"></div>
+                <h3 class="font-heading font-semibold text-lg mb-4 mt-2">Thêm giờ học mới</h3>
+                <form id="form-schedule" class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+                    <div class="md:col-span-1">
+                        <label class="block text-sm font-semibold mb-1 text-cozy-text">Ngày học</label>
+                        <input type="date" id="sch-date" required class="w-full bg-cozy-bg/50 border border-cozy-wood/30 rounded-xl px-4 py-2 focus:outline-none focus:border-cozy-matcha focus:ring-1 focus:ring-cozy-matcha transition">
+                    </div>
+                    <div class="md:col-span-1">
+                        <label class="block text-sm font-semibold mb-1 text-cozy-text">Từ giờ</label>
+                        <input type="time" id="sch-start" required class="w-full bg-cozy-bg/50 border border-cozy-wood/30 rounded-xl px-4 py-2 focus:outline-none focus:border-cozy-matcha focus:ring-1 focus:ring-cozy-matcha transition">
+                    </div>
+                    <div class="md:col-span-1">
+                        <label class="block text-sm font-semibold mb-1 text-cozy-text">Đến giờ</label>
+                        <input type="time" id="sch-end" required class="w-full bg-cozy-bg/50 border border-cozy-wood/30 rounded-xl px-4 py-2 focus:outline-none focus:border-cozy-matcha focus:ring-1 focus:ring-cozy-matcha transition">
+                    </div>
+                    <div class="md:col-span-1">
+                        <label class="block text-sm font-semibold mb-1 text-cozy-text">Nội dung học</label>
+                        <input type="text" id="sch-content" placeholder="Vd: Toán, Tiếng Anh..." required class="w-full bg-cozy-bg/50 border border-cozy-wood/30 rounded-xl px-4 py-2 focus:outline-none focus:border-cozy-matcha focus:ring-1 focus:ring-cozy-matcha transition">
+                    </div>
+                    <div class="md:col-span-1">
+                        <button type="submit" class="w-full bg-cozy-matcha hover:bg-cozy-matcha-dark text-white font-bold py-2 px-4 rounded-xl shadow-md transition-colors h-[42px] flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-plus"></i> Thêm
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Schedule List / Timeline -->
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-cozy-wood/10">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-heading font-semibold text-lg">Danh sách các giờ học</h3>
+                    <input type="date" id="sch-filter-date" onchange="renderSchedule()" class="bg-gray-50 border border-gray-200 rounded-lg px-3 py-1 text-sm focus:outline-none focus:border-cozy-matcha">
+                </div>
+                
+                <div id="schedule-container" class="space-y-4">
+                    <!-- Schedule items populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- TASKS TAB -->
+        <div id="tab-tasks" class="tab-content max-w-5xl mx-auto">
+            <header class="mb-6">
+                <h2 class="font-heading text-3xl font-bold text-cozy-matcha-dark">Bài Tập & Ghi Chú 📝</h2>
+                <p class="text-cozy-text/80">Quản lý nhiệm vụ và những điều cần lưu ý.</p>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Tasks Section -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Add Task -->
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-cozy-wood/10 relative">
+                        <div class="washi-tape"></div>
+                        <h3 class="font-heading font-semibold text-lg mb-4 mt-2">Giao bài tập mới</h3>
+                        <form id="form-task" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-semibold mb-1 text-cozy-text">Nội dung bài tập</label>
+                                <input type="text" id="task-content" placeholder="Vd: Làm bài tập toán trang 42..." required class="w-full bg-cozy-bg/50 border border-cozy-wood/30 rounded-xl px-4 py-2 focus:outline-none focus:border-cozy-sakura focus:ring-1 focus:ring-cozy-sakura transition">
+                            </div>
+                            <div class="md:col-span-1">
+                                <label class="block text-sm font-semibold mb-1 text-cozy-text">Hạn nộp (Ngày)</label>
+                                <input type="date" id="task-date" required class="w-full bg-cozy-bg/50 border border-cozy-wood/30 rounded-xl px-4 py-2 focus:outline-none focus:border-cozy-sakura focus:ring-1 focus:ring-cozy-sakura transition">
+                            </div>
+                            <div class="md:col-span-1">
+                                <button type="submit" class="w-full bg-cozy-sakura hover:bg-[#F2A39E] text-white font-bold py-2 px-4 rounded-xl shadow-md transition-colors h-[42px] flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-plus"></i> Thêm
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Task List -->
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-cozy-wood/10">
+                        <h3 class="font-heading font-semibold text-lg mb-4 border-b border-gray-100 pb-2">Danh sách nhiệm vụ</h3>
+                        <div id="task-container" class="space-y-3 max-h-[400px] overflow-y-auto pr-2">
+                            <!-- Tasks populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notes Section -->
+                <div class="lg:col-span-1">
+                    <div class="bg-[#FFF9C4] rounded-3xl p-6 shadow-sm border border-[#FFF59D] h-full flex flex-col relative overflow-hidden">
+                        <!-- Sticky note design -->
+                        <div class="absolute top-0 right-0 w-16 h-16 bg-[#FFF59D] rounded-bl-3xl z-0 shadow-sm"></div>
+                        <div class="relative z-10 flex-1 flex flex-col">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="font-heading font-bold text-lg text-yellow-800"><i class="fa-solid fa-pen-nib mr-2"></i>Ghi chú hỏi đáp</h3>
+                                <input type="date" id="note-date" onchange="loadNoteForDate()" class="bg-white/50 border border-yellow-300 rounded-lg px-2 py-1 text-xs focus:outline-none text-yellow-900">
+                            </div>
+                            <p class="text-xs text-yellow-700 mb-2">Ghi lại những điều chưa hiểu để hỏi giáo viên/bạn bè nhé.</p>
+                            <textarea id="note-content" class="w-full flex-1 bg-transparent border-none focus:ring-0 resize-none font-body text-yellow-900 placeholder-yellow-600/50 leading-relaxed" placeholder="Viết ghi chú của bạn vào đây..."></textarea>
+                            <div class="mt-4 flex justify-end">
+                                <button onclick="saveNote()" class="bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-2 px-4 rounded-xl shadow-sm transition-colors text-sm flex items-center gap-2">
+                                    <i class="fa-solid fa-save"></i> Lưu ghi chú
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal Message -->
+    <div id="message-modal" class="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-3xl p-6 shadow-xl max-w-sm w-full mx-4 transform scale-95 transition-transform duration-300" id="message-modal-content">
+            <div class="text-center">
+                <div id="message-icon" class="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center text-2xl"></div>
+                <h3 id="message-title" class="font-heading font-bold text-xl mb-2 text-gray-800">Thông báo</h3>
+                <p id="message-text" class="text-gray-600 mb-6"></p>
+                <button onclick="closeMessage()" class="w-full bg-cozy-matcha text-white font-bold py-2 px-4 rounded-xl hover:bg-cozy-matcha-dark transition">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA & STATE MANAGEMENT ---
+        let appData = {
+            schedules: [], // { id, date, start, end, content }
+            tasks: [],     // { id, content, date, completed }
+            notes: {}      // { "YYYY-MM-DD": "text" }
+        };
+
+        // Load data from LocalStorage
+        function loadData() {
+            const savedData = localStorage.getItem('cozyStudyPlannerData');
+            if (savedData) {
+                try {
+                    appData = JSON.parse(savedData);
+                    // Ensure structure exists
+                    if(!appData.schedules) appData.schedules = [];
+                    if(!appData.tasks) appData.tasks = [];
+                    if(!appData.notes) appData.notes = {};
+                } catch (e) {
+                    console.error("Lỗi khi đọc dữ liệu:", e);
+                }
+            }
+            
+            // Set default dates to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('sch-date').value = today;
+            document.getElementById('sch-filter-date').value = today;
+            document.getElementById('task-date').value = today;
+            document.getElementById('note-date').value = today;
+
+            updateAllViews();
+        }
+
+        // Save data to LocalStorage
+        function saveData() {
+            localStorage.setItem('cozyStudyPlannerData', JSON.stringify(appData));
+            updateAllViews();
+        }
+
+        // Generate unique ID
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        // --- UTILITY FUNCTIONS ---
+        
+        // Calculate duration in hours between two HH:MM strings
+        function calculateDuration(start, end) {
+            const [startH, startM] = start.split(':').map(Number);
+            const [endH, endM] = end.split(':').map(Number);
+            
+            let startTotalMins = startH * 60 + startM;
+            let endTotalMins = endH * 60 + endM;
+            
+            if (endTotalMins < startTotalMins) {
+                // Assuming it crosses midnight
+                endTotalMins += 24 * 60;
+            }
+            
+            return (endTotalMins - startTotalMins) / 60;
+        }
+
+        // Check if a date string falls in the current week (Mon-Sun)
+        function isThisWeek(dateStr) {
+            const d = new Date(dateStr);
+            const now = new Date();
+            // Get Monday of current week
+            const dayOfWeek = now.getDay();
+            const diff = now.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1); // adjust when day is sunday
+            const startOfWeek = new Date(now.setDate(diff));
+            startOfWeek.setHours(0,0,0,0);
+            
+            const endOfWeek = new Date(startOfWeek);
+            endOfWeek.setDate(startOfWeek.getDate() + 6);
+            endOfWeek.setHours(23,59,59,999);
+
+            return d >= startOfWeek && d <= endOfWeek;
+        }
+
+        function formatDateDisplay(dateStr) {
+            const parts = dateStr.split('-');
+            if(parts.length !== 3) return dateStr;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        // --- UI NAVIGATION ---
+        function switchTab(tabId) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.remove('active');
+            });
+            // Show target tab
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+
+            // Update Nav Buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-cozy-matcha', 'text-white', 'shadow-md');
+                btn.classList.add('text-cozy-text', 'hover:bg-cozy-matcha/10');
+            });
+            
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            activeBtn.classList.remove('text-cozy-text', 'hover:bg-cozy-matcha/10');
+            activeBtn.classList.add('bg-cozy-matcha', 'text-white', 'shadow-md');
+
+            updateAllViews();
+        }
+
+        // Custom Alert/Message Box
+        function showMessage(title, text, type = 'success') {
+            const modal = document.getElementById('message-modal');
+            const content = document.getElementById('message-modal-content');
+            const icon = document.getElementById('message-icon');
+            
+            document.getElementById('message-title').innerText = title;
+            document.getElementById('message-text').innerText = text;
+
+            if (type === 'success') {
+                icon.className = 'w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center text-3xl bg-green-100 text-green-500';
+                icon.innerHTML = '<i class="fa-solid fa-check"></i>';
+            } else if (type === 'warning') {
+                icon.className = 'w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center text-3xl bg-orange-100 text-orange-500';
+                icon.innerHTML = '<i class="fa-solid fa-exclamation"></i>';
+            } else {
+                 icon.className = 'w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center text-3xl bg-red-100 text-red-500';
+                icon.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+            }
+
+            modal.classList.remove('hidden');
+            // Trigger reflow for animation
+            void modal.offsetWidth;
+            modal.classList.remove('opacity-0');
+            content.classList.remove('scale-95');
+        }
+
+        function closeMessage() {
+            const modal = document.getElementById('message-modal');
+            const content = document.getElementById('message-modal-content');
+            
+            modal.classList.add('opacity-0');
+            content.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // --- RENDER FUNCTIONS ---
+        function updateAllViews() {
+            renderDashboard();
+            renderSchedule();
+            renderTasks();
+            loadNoteForDate();
+        }
+
+        function renderDashboard() {
+            const today = new Date().toISOString().split('T')[0];
+            const currentMonth = today.substring(0, 7); // YYYY-MM
+
+            // Calculate Hours
+            let hoursToday = 0;
+            let hoursWeek = 0;
+
+            appData.schedules.forEach(sch => {
+                const duration = calculateDuration(sch.start, sch.end);
+                if (sch.date === today) hoursToday += duration;
+                if (isThisWeek(sch.date)) hoursWeek += duration;
+            });
+
+            document.getElementById('stat-hours-today').innerHTML = `${hoursToday.toFixed(1)} <span class="text-lg font-normal text-cozy-text/60">giờ</span>`;
+            document.getElementById('stat-hours-week').innerHTML = `${hoursWeek.toFixed(1)} <span class="text-lg font-normal text-cozy-text/60">giờ</span>`;
+
+            // Calculate Tasks
+            const totalTasks = appData.tasks.length;
+            const completedTasks = appData.tasks.filter(t => t.completed).length;
+            const progress = totalTasks === 0 ? 0 : (completedTasks / totalTasks) * 100;
+
+            document.getElementById('stat-tasks-done').innerText = completedTasks;
+            document.getElementById('stat-tasks-total').innerText = totalTasks;
+            document.getElementById('stat-tasks-progress').style.width = `${progress}%`;
+
+            // Render Upcoming Classes (Today)
+            const upcomingContainer = document.getElementById('dash-upcoming-classes');
+            const todayClasses = appData.schedules
+                .filter(s => s.date === today)
+                .sort((a, b) => a.start.localeCompare(b.start));
+            
+            if (todayClasses.length === 0) {
+                upcomingContainer.innerHTML = '<p class="text-center text-gray-400 italic py-4">Không có lịch học hôm nay. Nghỉ ngơi thôi! 🍃</p>';
+            } else {
+                upcomingContainer.innerHTML = todayClasses.map(sch => `
+                    <div class="flex items-center gap-4 p-3 rounded-xl bg-gray-50 border border-gray-100">
+                        <div class="bg-white px-3 py-1 rounded-lg shadow-sm border border-gray-100 text-sm font-bold text-cozy-matcha-dark text-center min-w-[80px]">
+                            ${sch.start}
+                        </div>
+                        <div class="flex-1">
+                            <p class="font-semibold text-cozy-text">${sch.content}</p>
+                            <p class="text-xs text-gray-500">${sch.end}</p>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Render Pending Tasks
+            const pendingContainer = document.getElementById('dash-pending-tasks');
+            const pendingTasks = appData.tasks
+                .filter(t => !t.completed)
+                .sort((a, b) => a.date.localeCompare(b.date))
+                .slice(0, 5); // Show max 5
+
+            if (pendingTasks.length === 0) {
+                pendingContainer.innerHTML = '<p class="text-center text-gray-400 italic py-4">Tuyệt vời! Bạn đã hoàn thành mọi thứ. ✨</p>';
+            } else {
+                pendingContainer.innerHTML = pendingTasks.map(task => {
+                    const isOverdue = task.date < today;
+                    return `
+                    <div class="flex items-start gap-3 p-3 rounded-xl ${isOverdue ? 'bg-red-50' : 'bg-gray-50'} border border-gray-100">
+                        <div class="mt-1 w-2 h-2 rounded-full ${isOverdue ? 'bg-red-400' : 'bg-cozy-sakura'}"></div>
+                        <div class="flex-1">
+                            <p class="font-medium text-cozy-text">${task.content}</p>
+                            <p class="text-xs ${isOverdue ? 'text-red-500 font-bold' : 'text-gray-500'}">Hạn nộp: ${formatDateDisplay(task.date)} ${isOverdue?'(Trễ hẹn) ':''}</p>
+                        </div>
+                    </div>
+                `}).join('');
+            }
+        }
+
+        function renderSchedule() {
+            const container = document.getElementById('schedule-container');
+            const filterDate = document.getElementById('sch-filter-date').value;
+
+            // Optional: if no filter date, show all? Better to filter by selected date to not clutter.
+            // Let's show all if filter is empty, else filter.
+            let schedulesToShow = appData.schedules;
+            if (filterDate) {
+                schedulesToShow = schedulesToShow.filter(s => s.date === filterDate);
+            }
+
+            // Sort by start time
+            schedulesToShow.sort((a, b) => a.start.localeCompare(b.start));
+
+            if (schedulesToShow.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10">
+                        <img src="https://api.dicebear.com/7.x/shapes/svg?seed=sleep&backgroundColor=transparent" alt="Empty" class="w-32 h-32 mx-auto mb-4 opacity-50">
+                        <p class="text-gray-500">Chưa có lịch học nào cho ngày này. Thêm mới ở trên nhé! 🍵</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = schedulesToShow.map((sch, index) => {
+                const duration = calculateDuration(sch.start, sch.end).toFixed(1);
+                // Alternate background colors for coziness
+                const bgColors = ['bg-blue-50', 'bg-green-50', 'bg-yellow-50', 'bg-red-50', 'bg-purple-50'];
+                const bgColor = bgColors[index % bgColors.length];
+                
+                return `
+                <div class="relative flex items-stretch gap-4 p-4 rounded-2xl ${bgColor} border border-white shadow-sm hover:shadow-md transition-shadow group">
+                    <!-- Decorator Line -->
+                    <div class="w-1.5 rounded-full bg-cozy-matcha opacity-60"></div>
+                    
+                    <div class="flex-1 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <div class="text-center w-20">
+                                <p class="font-bold text-lg text-gray-800">${sch.start}</p>
+                                <p class="text-xs text-gray-500">đến ${sch.end}</p>
+                            </div>
+                            <div>
+                                <h4 class="font-heading font-bold text-xl text-gray-800">${sch.content}</h4>
+                                <p class="text-sm text-gray-600"><i class="fa-regular fa-clock mr-1"></i> ${duration} giờ | <i class="fa-regular fa-calendar mr-1"></i> ${formatDateDisplay(sch.date)}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex gap-2 opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity">
+                            <!-- Edit Button could be implemented here, keeping it simple with Delete for now -->
+                            <button onclick="deleteSchedule('${sch.id}')" class="w-8 h-8 rounded-full bg-white text-red-400 hover:text-white hover:bg-red-400 shadow-sm flex items-center justify-center transition-colors" title="Xóa">
+                                <i class="fa-solid fa-trash-can text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('task-container');
+            
+            // Sort tasks: Incomplete first, then by date, then completed
+            let tasksToShow = [...appData.tasks].sort((a, b) => {
+                if (a.completed === b.completed) {
+                    return a.date.localeCompare(b.date);
+                }
+                return a.completed ? 1 : -1;
+            });
+
+            if (tasksToShow.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-400 italic py-6">Chưa có bài tập nào. Xõa thôi! 🎉</p>';
+                return;
+            }
+
+            container.innerHTML = tasksToShow.map(task => `
+                <div class="flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 transition border border-transparent hover:border-gray-100 group">
+                    <div class="flex items-center gap-4 flex-1">
+                        <label class="cute-checkbox">
+                            <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask('${task.id}', this.checked)">
+                            <span class="checkmark shadow-sm"></span>
+                        </label>
+                        <div class="${task.completed ? 'line-through text-gray-400' : 'text-gray-800'} transition-all">
+                            <p class="font-medium">${task.content}</p>
+                            <p class="text-xs ${task.completed ? 'text-gray-400' : 'text-cozy-sakura'}"><i class="fa-regular fa-calendar-check mr-1"></i> Hạn: ${formatDateDisplay(task.date)}</p>
+                        </div>
+                    </div>
+                    <button onclick="deleteTask('${task.id}')" class="w-8 h-8 rounded-full text-gray-300 hover:text-red-400 opacity-100 md:opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // --- ACTIONS ---
+
+        // Schedule Actions
+        document.getElementById('form-schedule').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const date = document.getElementById('sch-date').value;
+            const start = document.getElementById('sch-start').value;
+            const end = document.getElementById('sch-end').value;
+            const content = document.getElementById('sch-content').value;
+
+            if (start >= end) {
+                showMessage("Úi, lỗi rồi!", "Giờ bắt đầu phải nhỏ hơn giờ kết thúc nhé.", "warning");
+                return;
+            }
+
+            const newSchedule = { id: generateId(), date, start, end, content };
+            appData.schedules.push(newSchedule);
+            saveData();
+            
+            // Set filter to the date just added
+            document.getElementById('sch-filter-date').value = date;
+            renderSchedule();
+
+            // Clear inputs except date
+            document.getElementById('sch-start').value = '';
+            document.getElementById('sch-end').value = '';
+            document.getElementById('sch-content').value = '';
+            
+            showMessage("Thành công!", "Đã thêm giờ học vào thời khóa biểu.", "success");
+        });
+
+        function deleteSchedule(id) {
+            appData.schedules = appData.schedules.filter(s => s.id !== id);
+            saveData();
+        }
+
+        // Task Actions
+        document.getElementById('form-task').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const content = document.getElementById('task-content').value;
+            const date = document.getElementById('task-date').value;
+
+            const newTask = { id: generateId(), content, date, completed: false };
+            appData.tasks.push(newTask);
+            saveData();
+
+            document.getElementById('task-content').value = '';
+        });
+
+        function toggleTask(id, isCompleted) {
+            const task = appData.tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = isCompleted;
+                saveData();
+            }
+        }
+
+        function deleteTask(id) {
+            appData.tasks = appData.tasks.filter(t => t.id !== id);
+            saveData();
+        }
+
+        // Note Actions
+        function loadNoteForDate() {
+            const date = document.getElementById('note-date').value;
+            const textarea = document.getElementById('note-content');
+            textarea.value = appData.notes[date] || '';
+        }
+
+        function saveNote() {
+            const date = document.getElementById('note-date').value;
+            const content = document.getElementById('note-content').value;
+            
+            if (content.trim() === '') {
+                delete appData.notes[date];
+            } else {
+                appData.notes[date] = content;
+            }
+            saveData();
+            
+            // Slight visual feedback on button
+            const btn = document.querySelector('button[onclick="saveNote()"]');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-check"></i> Đã lưu';
+            btn.classList.add('bg-green-400', 'text-white');
+            btn.classList.remove('bg-yellow-400', 'text-yellow-900');
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.classList.remove('bg-green-400', 'text-white');
+                btn.classList.add('bg-yellow-400', 'text-yellow-900');
+            }, 1500);
+        }
+
+        // Import / Export JSON
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData, null, 2));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href",     dataStr);
+            downloadAnchorNode.setAttribute("download", "cozy_study_planner_backup.json");
+            document.body.appendChild(downloadAnchorNode); // required for firefox
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+            showMessage("Xuất dữ liệu", "Đã tải xuống tệp sao lưu dữ liệu của bạn.", "success");
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    // Basic validation
+                    if (importedData.schedules && Array.isArray(importedData.schedules)) {
+                        appData = importedData;
+                        saveData();
+                        showMessage("Thành công", "Đã tải dữ liệu từ tệp lên thành công!", "success");
+                    } else {
+                        showMessage("Lỗi định dạng", "Tệp không chứa dữ liệu hợp lệ cho ứng dụng này.", "error");
+                    }
+                } catch (error) {
+                    showMessage("Lỗi", "Không thể đọc tệp. Vui lòng đảm bảo đây là tệp JSON hợp lệ.", "error");
+                }
+                // Reset file input
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // Initialize App
+        window.onload = () => {
+            loadData();
+            // Automatically update dashboard stats periodically in case time crosses
+            setInterval(renderDashboard, 60000); // every minute
+        };
+
+    </script>
+</body>
+</html>
