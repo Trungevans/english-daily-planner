@@ -8,9 +8,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- Supabase SDK từ CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    
     <script>
         tailwind.config = {
             theme: {
@@ -137,24 +134,6 @@
                     </button>
                 </li>
             </ul>
-        </div>
-        
-        <!-- Khu vực Tài khoản & Đăng nhập GitHub (Supabase) -->
-        <div class="p-6 border-t border-cozy-wood/20 text-center">
-            <div id="user-profile-container" class="hidden mb-3">
-                <img id="user-avatar" src="" alt="Avatar" class="w-12 h-12 rounded-full mx-auto mb-2 border-2 border-cozy-matcha shadow-sm">
-                <p id="user-name" class="font-bold text-sm text-cozy-matcha-dark truncate"></p>
-                <p id="user-email" class="text-xs text-cozy-text/60 truncate mb-2"></p>
-                <button onclick="logoutWithGithub()" class="w-full text-xs bg-red-50 text-red-500 hover:bg-red-100 py-1.5 px-3 rounded-xl font-semibold transition flex items-center justify-center gap-1">
-                    <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
-                </button>
-            </div>
-            <div id="login-container">
-                <button onclick="loginWithGithub()" class="w-full bg-cozy-text hover:bg-black text-white font-semibold py-2.5 px-3 rounded-2xl text-xs shadow-sm transition flex items-center justify-center gap-2">
-                    <i class="fa-brands fa-github text-base"></i>
-                    <span>Đăng nhập GitHub</span>
-                </button>
-            </div>
         </div>
 
         <div class="p-4 hidden md:block text-center">
@@ -378,75 +357,6 @@
     </div>
 
     <script>
-        // --- SUPABASE AUTH CONFIG & INITIALIZATION ---
-        const SUPABASE_URL = 'https://xyzcompany.supabase.co'; // Thay bằng URL dự án của bạn
-        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI...';        // Thay bằng Anon Key của bạn
-
-        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-        // Hàm đăng nhập bằng GitHub
-        async function loginWithGithub() {
-            try {
-                const { error } = await supabaseClient.auth.signInWithOAuth({
-                    provider: 'github'
-                });
-                if (error) {
-                    console.error('Lỗi đăng nhập:', error.message);
-                    showMessage("Lỗi đăng nhập", error.message, "error");
-                }
-            } catch (err) {
-                console.error(err);
-                showMessage("Thông báo", "Vui lòng kiểm tra lại thông tin SUPABASE_URL và SUPABASE_ANON_KEY trong file index.html.", "warning");
-            }
-        }
-
-        // Hàm đăng xuất
-        async function logoutWithGithub() {
-            const { error } = await supabaseClient.auth.signOut();
-            if (error) {
-                console.error('Lỗi đăng xuất:', error.message);
-            } else {
-                checkAuthStatus();
-                showMessage("Đã đăng xuất", "Hẹn gặp lại bạn nhé! 🌸", "success");
-            }
-        }
-
-        // Kiểm tra trạng thái đăng nhập
-        async function checkAuthStatus() {
-            try {
-                const { data: { session } } = await supabaseClient.auth.getSession();
-                updateAuthUI(session?.user || null);
-            } catch (e) {
-                console.warn("Chưa cấu hình Supabase:", e);
-            }
-        }
-
-        // Cập nhật giao diện theo thông tin User
-        function updateAuthUI(user) {
-            const loginContainer = document.getElementById('login-container');
-            const userProfileContainer = document.getElementById('user-profile-container');
-            
-            if (user) {
-                loginContainer.classList.add('hidden');
-                userProfileContainer.classList.remove('hidden');
-
-                const name = user.user_metadata?.full_name || user.user_metadata?.user_name || user.email || 'Người dùng';
-                const avatar = user.user_metadata?.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.id}`;
-                
-                document.getElementById('user-avatar').src = avatar;
-                document.getElementById('user-name').innerText = name;
-                document.getElementById('user-email').innerText = user.email || '';
-            } else {
-                loginContainer.classList.remove('hidden');
-                userProfileContainer.classList.add('hidden');
-            }
-        }
-
-        // Theo dõi sự thay đổi trạng thái đăng nhập tự động
-        supabaseClient.auth.onAuthStateChange((_event, session) => {
-            updateAuthUI(session?.user || null);
-        });
-
         // --- DATA & STATE MANAGEMENT ---
         let appData = {
             schedules: [], // { id, date, start, end, content }
@@ -939,7 +849,6 @@
         window.onload = () => {
             populateTimeSelects();
             loadData();
-            checkAuthStatus();
             // Automatically update dashboard stats periodically in case time crosses
             setInterval(renderDashboard, 60000); // every minute
         };
